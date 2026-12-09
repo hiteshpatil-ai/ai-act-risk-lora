@@ -65,18 +65,46 @@ The same system prompt is used for every model, so the comparison measures what 
 
 ### Results
 
-<!-- Filled in from results/summary.json after the Colab run -->
+Hand-written test set, 60 examples. Training: 407 examples, 3 epochs, **25.6 min on a free Colab Tesla T4**, 18.5M trainable parameters (**1.18%** of 1.56B).
 
 | Model | Valid JSON | Tier accuracy | Macro-F1 | Reference accuracy | Under-classified |
 |---|---|---|---|---|---|
-| Qwen2.5-1.5B base, zero-shot | | | | | |
-| Qwen2.5-1.5B base, few-shot | | | | | |
-| **Qwen2.5-1.5B + LoRA, zero-shot** | | | | | |
-| Gemini few-shot | | | | | |
+| Qwen2.5-1.5B base, zero-shot | 100% | 40% | 0.28 | 18% | 17/60 |
+| Qwen2.5-1.5B base, few-shot | 100% | 45% | 0.35 | 28% | 27/60 |
+| **Qwen2.5-1.5B + LoRA** | 98% | **73%** | **0.70** | 32% | **8/60** |
+| **Qwen2.5-1.5B + LoRA + provision lookup** | 98% | **75%** | **0.73** | **68%** | **7/60** |
+
+Per-tier F1 for the fine-tuned model: prohibited 0.81, high 0.71, minimal 0.83, limited 0.46.
+
+Training loss fell from 1.49 to 0.04; validation loss went 0.193 → 0.054 → 0.044 over the three epochs. Validation data comes from the same generator as training, so the hand-written test set is the real measure of generalisation.
+
+### What the numbers show
+
+**The base model cannot use the label space.** Zero-shot it called 34 of 60 systems "prohibited"; with few-shot examples it swung to calling 39 "minimal", and it labelled only 2 of 24 high-risk systems as high. Few-shot examples raised accuracy slightly (40% → 45%) but made the costly error worse: under-classification rose from 17 to 27. A 1.5B model does not know Annex III, and a few examples in the prompt cannot teach it.
+
+**Fine-tuning taught the categories, not the citation numbers.** The fine-tuned model's `reason` field reproduced the description of the correct *kind* of system far more often than its `reference` was right. For example, it described a car loan as "evaluates creditworthiness…" but cited "Annex III 3(b)" (education) instead of "Annex III 5(b)". Provision numbers are arbitrary strings with about 11 training examples each, and similar-looking tokens ("3(b)", "5(b)", "7(d)") get mixed up.
+
+**So the provision is now looked up in code.** When the model's reason matches a taxonomy category, tier and reference are taken from the taxonomy (`scoring.lookup_from_reason`, `scripts/lookup_rescore.py`). On the same saved outputs, with no retraining, reference accuracy rose from **32% to 68%** and under-classification fell from 8 to 7. The lesson generalises: let a small model choose from a fixed set of labels, and map the labels to anything structured in deterministic code.
+
+**Remaining errors sit on real boundaries or unseen phrasing:**
+
+| Error type | Examples |
+|---|---|
+| Boundary cases inside the Act | retrospective face matching in a casino and customer emotion recognition called *prohibited* (they are high-risk: the prohibitions cover real-time police use and emotion recognition at work or school) |
+| Phrasing the templates never used | "AI receptionist", "WhatsApp assistant", "virtual agent" not recognised as chatbots (limited-tier recall 33%) |
+| Under-classified high-risk | ride-hailing driver deactivation → minimal; ML safety component in an industrial press → minimal; judicial research tool → limited |
+| Formatting | 1 of 60 outputs was invalid JSON (an unclosed string) |
+
+## Next steps
+
+1. **Train on category labels directly.** Output `{"category": "credit_scoring"}` and derive tier, reference and reason in code, as the lookup already does after the fact.
+2. **More varied training text.** Paraphrase the generated examples with a larger model so that "receptionist", "WhatsApp assistant" and "virtual agent" appear alongside "chatbot".
+3. **Constrained decoding** (JSON-schema or grammar-constrained generation) to make invalid JSON impossible.
+4. **Large-model baseline.** `scripts/eval_gemini.py` is ready, to compare accuracy, latency and cost per 1,000 classifications against the 0.66 s per example measured for the 1.5B model on a T4.
 
 ## Run it
 
-**Colab (free T4):** click the badge above, choose **Runtime → Change runtime type → T4 GPU**, then **Run all**. The notebook evaluates the base model, trains, evaluates the fine-tuned model, optionally runs the Gemini baseline and pushes the adapter to the Hugging Face Hub, then downloads `results/`.
+**Colab (free T4):** click the badge above, choose **Runtime → Change runtime type → T4 GPU**, then **Run all** (about 35–45 minutes). The notebook evaluates the base model, trains, evaluates the fine-tuned model, optionally runs the Gemini baseline and pushes the adapter to the Hugging Face Hub, then downloads `results/`.
 
 **Locally (any CUDA GPU):**
 
@@ -94,7 +122,7 @@ python -m riskclf.evaluate --table
 pip install -e ".[dev]" && pytest -q
 ```
 
-Run without a GPU or model download: taxonomy consistency, deterministic generation, committed data matching the generator, test-set leakage, prompt masking (only answer tokens trained), JSON parsing of messy outputs, reference normalisation and the metrics. The training and evaluation scripts were also smoke-tested end to end on a tiny randomly initialised Qwen2-architecture model with both transformers 4.46 and 5.27.
+Run without a GPU or model download: taxonomy consistency, the reason → provision lookup, deterministic generation, committed data matching the generator, test-set leakage, prompt masking (only answer tokens trained), JSON parsing of messy outputs, reference normalisation and the metrics. The training and evaluation scripts were also smoke-tested end to end on a tiny randomly initialised Qwen2-architecture model with both transformers 4.46 and 5.27.
 
 ## Project layout
 
@@ -106,12 +134,13 @@ src/riskclf/
   features.py   chat-template tokenisation with prompt masking
   train.py      LoRA fine-tuning (transformers Trainer + peft)
   evaluate.py   batched greedy evaluation, predictions + summary.json
-  scoring.py    robust JSON parsing, metrics, comparison table
+  scoring.py    robust JSON parsing, metrics, provision lookup, comparison table
   compat.py     transformers 4.x / 5.x shims
-scripts/eval_gemini.py   large-model few-shot baseline
+scripts/eval_gemini.py      large-model few-shot baseline
+scripts/lookup_rescore.py   rescore saved predictions with the provision lookup
 notebooks/train_colab.ipynb
 data/          train.jsonl, val.jsonl, test.jsonl (hand-written)
-results/       metrics and predictions from the Colab run
+results/       metrics, predictions and training log from the Colab run
 ```
 
 ## Limitations

@@ -1,0 +1,197 @@
+{
+  "Qwen2.5-1.5B base, zero-shot": {
+    "n": 60,
+    "json_valid": 1.0,
+    "tier_accuracy": 0.4,
+    "reference_accuracy": 0.183,
+    "macro_f1": 0.278,
+    "under_classified": 17,
+    "per_tier": {
+      "prohibited": {
+        "precision": 0.441,
+        "recall": 1.0,
+        "f1": 0.612,
+        "support": 15
+      },
+      "high": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 24
+      },
+      "limited": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 9
+      },
+      "minimal": {
+        "precision": 0.375,
+        "recall": 0.75,
+        "f1": 0.5,
+        "support": 12
+      }
+    },
+    "confusion": {
+      "high->limited": 2,
+      "high->minimal": 9,
+      "high->prohibited": 13,
+      "limited->minimal": 6,
+      "limited->prohibited": 3,
+      "minimal->minimal": 9,
+      "minimal->prohibited": 3,
+      "prohibited->prohibited": 15
+    },
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "adapter": null,
+    "few_shot": false,
+    "seconds_per_example": 0.672
+  },
+  "Qwen2.5-1.5B base, few-shot": {
+    "n": 60,
+    "json_valid": 1.0,
+    "tier_accuracy": 0.45,
+    "reference_accuracy": 0.283,
+    "macro_f1": 0.347,
+    "under_classified": 27,
+    "per_tier": {
+      "prohibited": {
+        "precision": 0.684,
+        "recall": 0.867,
+        "f1": 0.765,
+        "support": 15
+      },
+      "high": {
+        "precision": 1.0,
+        "recall": 0.083,
+        "f1": 0.154,
+        "support": 24
+      },
+      "limited": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 9
+      },
+      "minimal": {
+        "precision": 0.308,
+        "recall": 1.0,
+        "f1": 0.471,
+        "support": 12
+      }
+    },
+    "confusion": {
+      "high->high": 2,
+      "high->minimal": 16,
+      "high->prohibited": 6,
+      "limited->minimal": 9,
+      "minimal->minimal": 12,
+      "prohibited->minimal": 2,
+      "prohibited->prohibited": 13
+    },
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "adapter": null,
+    "few_shot": true,
+    "seconds_per_example": 0.694
+  },
+  "Qwen2.5-1.5B + LoRA, zero-shot": {
+    "n": 60,
+    "json_valid": 0.983,
+    "tier_accuracy": 0.733,
+    "reference_accuracy": 0.317,
+    "macro_f1": 0.703,
+    "under_classified": 8,
+    "per_tier": {
+      "prohibited": {
+        "precision": 0.765,
+        "recall": 0.867,
+        "f1": 0.812,
+        "support": 15
+      },
+      "high": {
+        "precision": 0.762,
+        "recall": 0.667,
+        "f1": 0.711,
+        "support": 24
+      },
+      "limited": {
+        "precision": 0.75,
+        "recall": 0.333,
+        "f1": 0.462,
+        "support": 9
+      },
+      "minimal": {
+        "precision": 0.706,
+        "recall": 1.0,
+        "f1": 0.828,
+        "support": 12
+      }
+    },
+    "confusion": {
+      "high->high": 16,
+      "high->invalid": 1,
+      "high->limited": 1,
+      "high->minimal": 2,
+      "high->prohibited": 4,
+      "limited->high": 3,
+      "limited->limited": 3,
+      "limited->minimal": 3,
+      "minimal->minimal": 12,
+      "prohibited->high": 2,
+      "prohibited->prohibited": 13
+    },
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "adapter": "outputs/adapter",
+    "few_shot": false,
+    "seconds_per_example": 0.664
+  },
+  "Qwen2.5-1.5B + LoRA + provision lookup": {
+    "n": 60,
+    "json_valid": 0.983,
+    "tier_accuracy": 0.75,
+    "reference_accuracy": 0.683,
+    "macro_f1": 0.734,
+    "under_classified": 7,
+    "per_tier": {
+      "prohibited": {
+        "precision": 0.737,
+        "recall": 0.933,
+        "f1": 0.824,
+        "support": 15
+      },
+      "high": {
+        "precision": 0.833,
+        "recall": 0.625,
+        "f1": 0.714,
+        "support": 24
+      },
+      "limited": {
+        "precision": 0.8,
+        "recall": 0.444,
+        "f1": 0.571,
+        "support": 9
+      },
+      "minimal": {
+        "precision": 0.706,
+        "recall": 1.0,
+        "f1": 0.828,
+        "support": 12
+      }
+    },
+    "confusion": {
+      "high->high": 15,
+      "high->invalid": 1,
+      "high->limited": 1,
+      "high->minimal": 2,
+      "high->prohibited": 5,
+      "limited->high": 2,
+      "limited->limited": 4,
+      "limited->minimal": 3,
+      "minimal->minimal": 12,
+      "prohibited->high": 1,
+      "prohibited->prohibited": 14
+    },
+    "post_processing": "reason -> taxonomy provision lookup",
+    "source_predictions": "predictions_qwen2_5_1_5b_lora_zero_shot.jsonl"
+  }
+}

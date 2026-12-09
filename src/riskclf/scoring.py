@@ -7,7 +7,11 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from .taxonomy import TIERS
+from .taxonomy import CATEGORIES, TIERS
+
+_REASON_TO_CATEGORY = {}
+for _c in CATEGORIES:  # several minimal categories share one reason; they share tier and reference too
+    _REASON_TO_CATEGORY.setdefault(_c.reason, _c)
 
 
 @dataclass
@@ -30,6 +34,22 @@ def parse(output: str) -> Parsed:
         return Parsed(False, None, None)
     tier = str(obj.get("risk_tier", "")).strip().lower()
     return Parsed(True, tier if tier in TIERS else None, obj.get("reference"))
+
+
+def lookup_from_reason(output: str) -> str:
+    """Post-processing: if the model's `reason` is one of the taxonomy's category descriptions,
+    take tier and reference from the taxonomy instead of from the model.
+
+    The fine-tuned model reliably learns *what kind of system* it is looking at (its reason
+    reproduces the right category description) but not the arbitrary mapping to provision
+    numbers. Looking the provision up in code removes that failure mode without retraining.
+    Outputs whose reason is not a known description are returned unchanged.
+    """
+    m = re.search(r'"reason"\s*:\s*"(.*?)"\s*}', output, re.S)
+    cat = _REASON_TO_CATEGORY.get(m.group(1).strip()) if m else None
+    if cat is None:
+        return output
+    return json.dumps({"risk_tier": cat.tier, "reference": cat.reference, "reason": cat.reason})
 
 
 def norm_ref(ref: str | None) -> str:

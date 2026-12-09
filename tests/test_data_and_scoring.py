@@ -106,3 +106,19 @@ def test_score_metrics():
     assert m["under_classified"] == 1
     assert m["confusion"]["high->minimal"] == 1 and m["confusion"]["limited->invalid"] == 1
     assert "| base | 75% | 50% |" in table({"base": m})
+
+
+def test_lookup_from_reason_fixes_wrong_reference_only_for_known_reasons():
+    from riskclf.scoring import lookup_from_reason
+
+    credit = BY_KEY["credit_scoring"]
+    wrong_ref = json.dumps({"risk_tier": "high", "reference": "Annex III 3(b)", "reason": credit.reason})
+    fixed = json.loads(lookup_from_reason(wrong_ref))
+    assert (fixed["risk_tier"], fixed["reference"]) == ("high", "Annex III 5(b)")
+    unknown = '{"risk_tier": "high", "reference": "Annex III 3(d)", "reason": "scheduling of medical care"}'
+    assert lookup_from_reason(unknown) == unknown
+    assert lookup_from_reason("not json") == "not json"
+    minimal = json.loads(
+        lookup_from_reason('{"risk_tier": "minimal", "reference": "x", "reason": "no specific obligations under the AI Act"}')
+    )
+    assert minimal["reference"] == "none"
