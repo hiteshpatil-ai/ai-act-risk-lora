@@ -10,7 +10,7 @@ Output: {"risk_tier": "high", "reference": "Annex III 4(b)",
          "reason": "makes or supports decisions on promotion, termination, task allocation or monitoring of workers"}
 ```
 
-The base model, the base model with few-shot examples, the fine-tuned model and a large API model are compared on the **same hand-written test set** that the training data never touches.
+The base model, the base model with few-shot examples and the fine-tuned model are compared on the **same hand-written test set** that the training data never touches. A large-model baseline script is included but has not been run yet (see Next steps).
 
 > This is an engineering project, not legal advice. Real classification needs the full Regulation (EU) 2024/1689, the Article 6(3) derogations and the Commission's guidelines.
 
